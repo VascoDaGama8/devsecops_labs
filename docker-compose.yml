@@ -1,0 +1,38 @@
+services:
+  backend:
+    image: avitto-backend:latest
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: avitto_backend
+    restart: unless-stopped
+    ports:
+      - "8006:8006"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.4'
+          memory: 160M
+        reservations:
+          cpus: '0.2'
+          memory: 64M
+    environment:
+      - UPLOAD_DIR=/app/ads/attachments
+      - DATABASE_URL=sqlite:////data/db.sqlite3
+      - SECRET_KEY=secret_key_for_ctf
+    volumes:
+      - attachments:/app/ads/attachments
+      - data:/data
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c 'import http.client; conn = http.client.HTTPConnection(\"localhost\", 8006); conn.request(\"GET\", \"/healthz\"); response = conn.getresponse(); exit(0 if response.status == 200 else 1)'"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+      start_interval: 5s
+
+volumes:
+  attachments:
+  data:
